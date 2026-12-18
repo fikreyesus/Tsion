@@ -21,6 +21,7 @@ button:hover,.btn:hover{border-color:var(--teal)}
 .pri{background:var(--teal);border-color:var(--teal);color:light-dark(#fff,#062022)}
 .pri:hover{filter:brightness(1.08)}
 .ghost{background:none;border-color:transparent;color:var(--teal)}
+.danger{background:var(--bad);border-color:var(--bad);color:#fff}
 button:disabled{opacity:.45;cursor:not-allowed;filter:none}
 input,select{min-height:44px;padding:0 12px;border:1px solid var(--rule);border-radius:10px;background:var(--card)}
 input:focus,select:focus{border-color:var(--teal)}
@@ -596,7 +597,23 @@ function runAuto(first,period){
   toast(res.length?`Auto-match found ${res.length} match${res.length>1?'es':''}.`:(first?'No automatic matches found. Match items by hand in Unmatched.':'No new matches found.'));
 }
 $('btnRun').onclick=()=>runAuto(false);
-$('btnReset').onclick=()=>{S.matches=[];S.adj=[];S.selG.clear();S.selB.clear();['balBook','balBank'].forEach(i=>$(i).value='');try{localStorage.removeItem(skey())}catch(e){}render();toast('Cleared all matches and adjustments.')};
+let rsT=null;
+$('btnReset').onclick=()=>{
+  const btn=$('btnReset');
+  if(!rsT){
+    const n=S.matches.length,a=S.adj.length;
+    btn.textContent='Click again to clear '+n+' match'+(n===1?'':'es')+(a?' and '+a+' adjustment'+(a===1?'':'s'):'');
+    btn.classList.add('danger');
+    rsT=setTimeout(()=>{rsT=null;btn.textContent='Start over';btn.classList.remove('danger')},4000);
+    return;
+  }
+  clearTimeout(rsT);rsT=null;btn.textContent='Start over';btn.classList.remove('danger');
+  const n=S.matches.length;
+  S.matches=[];S.adj=[];S.selG.clear();S.selB.clear();['balBook','balBank'].forEach(i=>$(i).value='');
+  try{localStorage.removeItem(skey())}catch(e){}
+  render();tab('unm');
+  toast('Cleared '+n+' matches. Everything is unmatched now. Click Auto-match to match again.');
+};
 ['pFrom','pTo'].forEach(id=>$(id).addEventListener('change',()=>{if(!src.gl||!src.gl.parsed)return;applyPeriod();runAuto(false,true)}));
 ['balBook','balBank','tolDays','chgMax'].forEach(id=>$(id).addEventListener('input',()=>render()));
 
